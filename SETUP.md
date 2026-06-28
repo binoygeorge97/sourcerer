@@ -53,9 +53,16 @@ Confirm it's running: http://localhost:8000/health → `{"status": "ok"}`
 ```bash
 cd web
 npm install        # first time only
-npm run dev
+npm run dev        # http://localhost:5173
 ```
-Opens at http://localhost:5173. It proxies `/api/*` to the backend on :8000, so Terminal 2 must be running.
+Vite proxies `/api/*` to the FastAPI backend on :8000 — Terminal 2 must be running first.
+
+Other useful frontend commands (run from `web/`):
+```bash
+npm run typecheck  # TypeScript check without building
+npm run build      # production build → web/dist/
+npm run preview    # serve the production build locally
+```
 
 > Minimal fallback UI (optional): `streamlit run ui/streamlit_app.py` → http://localhost:8501.
 
@@ -149,7 +156,44 @@ Without Browserbase the pipeline works fine — critics flag suspicious claims b
 | React SPA (primary UI — blog post + comment thread, reply boxes) | ✅ Running (`web/`) |
 | Streamlit UI | ✅ Running (minimal fallback) |
 | Eval harness (generate + experiment scripts) | ✅ Ready to run |
-| Fetch.ai uAgent wrapper | ⏳ Phase 6 |
+| Fetch.ai uAgent wrapper | ✅ Running |
+
+---
+
+## Step 6 — Run the Fetch.ai Agent (Phase 6)
+
+The Sourcerer pipeline can also run as a Fetch.ai Chat Protocol agent, discoverable on ASI:One.
+
+1. Re-install deps (adds `uagents`):
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. Set `AGENT_SEED` in `.env` to any stable passphrase (keeps the agent address constant across restarts):
+   ```
+   AGENT_SEED=my-sourcerer-hackathon-seed
+   ```
+
+3. Start Phoenix (Terminal 1, if not already running):
+   ```bash
+   python3 -c "import phoenix as px; px.launch_app()"
+   ```
+
+4. Start the agent (Terminal 2):
+   ```bash
+   python3 app/agent.py
+   ```
+   The agent runs on port 8001 (separate from the FastAPI server on 8000). Note the agent address printed at startup.
+
+5. Connect to Agentverse:
+   - Go to [agentverse.ai](https://agentverse.ai) and log in
+   - Use the "Connect Local Agent" flow with the agent address from step 4
+   - Verify the agent appears on your dashboard with the Chat Protocol manifest
+
+6. Test via ASI:One:
+   - Go to [asi.one](https://asi.one)
+   - Find the Sourcerer agent
+   - Send a factual question — you should get a verified answer within 60 seconds
 
 ---
 
@@ -165,6 +209,7 @@ Without Browserbase the pipeline works fine — critics flag suspicious claims b
 | Generate smoke answers | `python3 eval/generate.py --dataset smoke --mode both` |
 | Score smoke answers | `python3 eval/experiment.py --dataset smoke` |
 | Regenerate (if pipeline changed) | add `--force` to generate.py |
+| Fetch.ai agent | `python3 app/agent.py` (port 8001) |
 
 ---
 
@@ -173,6 +218,7 @@ Without Browserbase the pipeline works fine — critics flag suspicious claims b
 | Variable | Required for | Where to get it |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Everything | [console.anthropic.com](https://console.anthropic.com) → API Keys |
+| `PHOENIX_API_KEY` | Arize cloud traces (optional) | [app.phoenix.arize.com](https://app.phoenix.arize.com) → Settings → API Keys — omit to use local Phoenix on :6006 |
 | `BROWSERBASE_API_KEY` | Verifier (optional) | [browserbase.com](https://browserbase.com) → Dashboard |
 | `BROWSERBASE_PROJECT_ID` | Verifier (optional) | Browserbase Dashboard → Projects |
 | `MODEL_API_KEY` | Verifier (optional) | Same value as `ANTHROPIC_API_KEY` |
